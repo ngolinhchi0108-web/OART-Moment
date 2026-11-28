@@ -1,0 +1,177 @@
+import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Icon } from '../../../components/common/Icon';
+import { usePublicTemplates } from '../../../mocks/templateStore';
+import { formatCurrency } from '../../../utils/formatters';
+import { STANDARD_INVITATION_PRICE } from '../../../utils/constants';
+import { Template } from '../../../types/template';
+import { OrderFormModal } from '../components/OrderFormModal';
+import { useAuth } from '../../../mocks/authStore';
+
+export const TemplatesPage: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+  const publicTemplates = usePublicTemplates();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<'wedding' | 'graduation'>('wedding');
+  const [selectedTemplateForOrder, setSelectedTemplateForOrder] = useState<Template | null>(null);
+
+  const filtered = useMemo(() => {
+    return publicTemplates.filter((t) => {
+      const eventCategory = t.category === 'graduation' ? 'graduation' : 'wedding';
+      if (eventCategory !== selectedCategory) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        const matchName = t.name.toLowerCase().includes(q);
+        const matchStyle = (t.style || '').toLowerCase().includes(q);
+        const matchSlug = t.slug.toLowerCase().includes(q);
+        if (!matchName && !matchStyle && !matchSlug) return false;
+      }
+      return true;
+    });
+  }, [publicTemplates, searchQuery, selectedCategory]);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-1 w-full">
+      {/* Header section matching SCREEN_4 Stitch */}
+      <div className="text-center max-w-xl mx-auto mb-10">
+        <span className="font-label-caps text-xs text-burgundy-wine tracking-widest font-bold">
+          Bộ sưu tập OART MOMENT
+        </span>
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-deep-espresso mt-2 text-balance">
+          {selectedCategory === 'graduation' ? 'Thiệp Tốt Nghiệp' : 'Thiệp Cưới'}
+        </h1>
+        <p className="text-xs sm:text-sm text-text-muted mt-2 leading-relaxed text-balance">
+          Chọn một thiết kế Oart Creative để cá nhân hóa bằng ảnh, thông tin và nhạc nền của bạn.
+        </p>
+
+        <div className="mt-5 inline-flex rounded-full border border-slate-200 bg-white p-1">
+          <button type="button" onClick={() => setSelectedCategory('wedding')} className={`rounded-full px-5 py-2 text-xs font-semibold transition-colors ${selectedCategory === 'wedding' ? 'bg-[#061E34] text-white' : 'text-slate-600'}`}>
+            Thiệp Cưới
+          </button>
+          <button type="button" onClick={() => setSelectedCategory('graduation')} className={`rounded-full px-5 py-2 text-xs font-semibold transition-colors ${selectedCategory === 'graduation' ? 'bg-[#061E34] text-white' : 'text-slate-600'}`}>
+            Thiệp Tốt Nghiệp
+          </button>
+        </div>
+
+        {/* Search bar */}
+        <div className="flex items-center justify-center mt-6">
+          <div className="relative w-full max-w-md">
+            <Icon name="search" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[17px] text-text-muted pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm theo tên, phong cách..."
+              className="w-full h-10 pl-9 pr-8 rounded-full bg-surface-subtle border border-border-delicate text-xs text-deep-espresso placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-burgundy-wine focus:border-burgundy-wine shadow-xs"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-deep-espresso"
+                title="Xóa tìm kiếm"
+              >
+                <Icon name="close" className="text-[14px]" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="p-16 text-center bg-surface-card rounded-3xl border border-border-delicate flex flex-col items-center gap-2 max-w-md mx-auto">
+          <Icon name="search_off" className="text-4xl text-text-muted/50" />
+          <span className="font-serif text-base font-bold text-deep-espresso">
+            Không tìm thấy mẫu thiệp phù hợp
+          </span>
+          <span className="text-xs text-text-muted">
+            {searchQuery ? `Không có mẫu thiệp nào khớp với "${searchQuery}".` : 'Chưa có mẫu thiệp trong phân loại này.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="mt-3 px-5 py-2 rounded-full bg-burgundy-wine text-white text-xs font-semibold hover:bg-burgundy-wine/90"
+          >
+            Xem tất cả mẫu thiệp
+          </button>
+        </div>
+      ) : (
+        /* Grid of Templates */
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        {filtered.map((template) => (
+          <article
+            key={template.id}
+            className="flex flex-col bg-surface-card rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 border border-border-delicate/80 group"
+          >
+            {/* Image Preview Thumbnail - Modern Smartphone 9:16 aspect ratio */}
+            <div
+              className="relative w-full aspect-phone bg-surface-subtle overflow-hidden"
+              style={{ aspectRatio: '9 / 16' }}
+            >
+              <Link to={`/mau-thiep/${template.slug}`} className="block w-full h-full">
+                <img
+                  src={template.thumbnailUrl}
+                  alt={template.name}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  style={{ objectPosition: template.thumbnailPosition || 'center 30%' }}
+                />
+              </Link>
+              <span className="absolute bottom-3 right-3 bg-[#63141a] text-surface-cream font-serif text-sm font-semibold px-3 py-1 rounded-lg shadow-md pointer-events-none">
+                Từ {formatCurrency(STANDARD_INVITATION_PRICE)}
+              </span>
+            </div>
+
+            {/* Template Info */}
+            <div className="pt-3.5 px-5 pb-5 flex-1 flex flex-col justify-between gap-3.5">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <h2 className="font-serif text-[17px] sm:text-lg font-bold text-deep-espresso min-w-0 flex-1 line-clamp-2 leading-[1.3] min-h-[44px] flex items-center">
+                    {template.name}
+                  </h2>
+                  <span className="text-xs text-gold-foil font-semibold flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-full bg-gold-foil/10 border border-gold-foil/25 mt-0.5">
+                    <Icon name="grade" className="text-[14px]" /> {template.rating || 5.0}
+                  </span>
+                </div>
+                <p className="text-xs text-text-muted leading-relaxed line-clamp-2 min-h-[34px]">
+                  {template.description}
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-2 pt-3 border-t border-border-delicate">
+                <Link
+                  to={`/mau-thiep/${template.slug}`}
+                  className="flex-1 h-10 rounded-full bg-surface-subtle hover:bg-surface-container-high text-deep-espresso text-xs font-semibold flex items-center justify-center gap-1 transition-all"
+                >
+                  <Icon name="visibility" className="text-[17px]" />
+                  <span>Xem chi tiết</span>
+                </Link>
+                <Link
+                  to={
+                    isAuthenticated
+                      ? `/dat-thiep/${template.slug}`
+                      : `/dang-nhap?redirect=${encodeURIComponent(`/dat-thiep/${template.slug}`)}`
+                  }
+                  className="flex-1 h-10 rounded-full bg-[#63141a] hover:bg-deep-espresso text-white text-xs font-semibold flex items-center justify-center gap-1 shadow-sm transition-all"
+                >
+                  <Icon name="shopping_bag" className="text-[17px]" />
+                  <span>Chọn mẫu này</span>
+                </Link>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      )}
+
+      {/* Mandatory Pre-checkout Order Information Modal */}
+      {selectedTemplateForOrder && (
+        <OrderFormModal
+          isOpen={Boolean(selectedTemplateForOrder)}
+          onClose={() => setSelectedTemplateForOrder(null)}
+          template={selectedTemplateForOrder}
+        />
+      )}
+    </div>
+  );
+};

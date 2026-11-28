@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Permanent Font Pairing: Lora (Tiêu đề thơ mộng) + Be Vietnam Pro (Nội dung chuẩn Việt) */
+  --font-heading: 'Lora', 'Playfair Display', serif;
+  --font-body: 'Be Vietnam Pro', 'Plus Jakarta Sans', sans-serif;
+}
+
+@layer base {
+  html, body {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #F8FAFC;
+    font-family: var(--font-body);
+  }
+  
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+/* Custom scrollbar hiding utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Heading font */
+.font-serif, h1, h2, h3 {
+  font-family: var(--font-heading);
+  font-feature-settings: 'lnum', 'pnum';
+  text-rendering: optimizeLegibility;
+}
+
+.font-playfair {
+  font-family: 'Playfair Display', 'Lora', serif;
+  font-feature-settings: 'lnum', 'pnum';
+  text-rendering: optimizeLegibility;
+}
+
+.font-sans {
+  font-family: var(--font-body);
+}
+
